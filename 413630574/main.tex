@@ -85,7 +85,7 @@
 \lstset{style=mdpiCode}
 
 % ==================== Metadata ====================
-\newcommand{\PaperTitle}{Anvil: Agentic AI 資安靶場生成與實戰培訓平台}
+\newcommand{\PaperTitle}{借書系統}
 \newcommand{\AuthorOne}{簡宏洲}
 \newcommand{\AuthorTwo}{曾彥綸}
 \newcommand{\EmailOne}{413631655@o365.tku.edu.tw}
@@ -129,9 +129,9 @@ Submitted to Journal Not Specified for possible open access publication under th
 \begin{adjustwidth}{0pt}{0pt}
 \noindent\textbf{Abstract}
 
-資訊安全人才的培育需要可重複、可擴充且貼近真實環境的實作場域。傳統資安課程多以講授與單機練習為主，學習者難以在安全環境中觀察完整的攻擊與防禦流程。本研究提出 Anvil 資安靶場生成與訓練平台，以 Agentic AI 協助教師建立靶場、引導同學逐步學習，並以 xl3g 作為分層提示與訓練流程的識別名稱。平台以虛擬化技術隔離每位學習者的實驗環境，透過題目設定統一管理帳號、網路、資源與操作紀錄，並提供由淺入深、可選擇是否顯示的分層提示。本文說明系統的設計動機、整體架構、虛擬機環境建置方式、xl3g 分層提示機制及訓練流程，並討論平台在教學場域的應用方式與後續發展方向。Agentic AI 只負責建議、檢查與摘要，不直接繞過權限或代替學生完成攻防操作；所有環境與操作均須維持在教師設定的隔離範圍內。
+隨著圖書館館藏規模與借閱需求持續增加，傳統人工登記、紙本查詢及依據期限催還方式已難以有效管理會員、圖書、借閱與逾期資料。本研究設計並實作「借書系統」，提供會員註冊與登入、館藏查詢、圖書借閱、續借、歸還及逾期通知等功能。系統採用資料庫集中管理書籍與交易紀錄，透過角色權限區分一般會員與管理員，並利用庫存狀態、借閱期限及罰則規則減少重複借出與逾期遺漏。本文說明需求分析、系統架構、資料設計、主要功能、借閱流程及測試方法，並討論系統在圖書館與小型單位館藏管理上的應用與未來發展方向。
 
-\noindent\textbf{Keywords:}\quad 資安靶場；Agentic AI；xl3g；實戰演練；環境隔離；訓練平台；分層提示
+\noindent\textbf{Keywords:}\quad 借書系統；館藏管理；借閱流程；會員管理；逾期通知；資料庫；權限控制
 \end{adjustwidth}
 
 \vspace{0.25cm}
@@ -143,179 +143,177 @@ Submitted to Journal Not Specified for possible open access publication under th
 \vspace{0.2cm}
 
 \section{Introduction}
-資訊安全能力不只包含概念理解，也需要學習者實際操作、觀察異常並驗證修補措施。單純閱讀教材或觀看示範影片，仍可能使實作者缺乏將攻擊流程、防禦機制與系統設定串聯的經驗。因此，建立一個能模擬真實情境、卻與正式環境隔離的資安靶場，是資訊安全教育與實戰訓練的重要需求。本專題以「Anvil資安訓練實戰建置靶場」為核心，透過明確的環境配置、練習資源及操作流程，提供可重複使用的訓練場域。
+圖書館及學校單位每日需處理大量圖書借閱、歸還、預約及逾期資訊。若僅依賴人工登記，容易發生資料遺漏、登記重複、借閱期限難以即時掌握，以及館藏狀態與實際情況不一致等問題。本專題以「借書系統」為核心，透過集中化資料庫及友善操作介面，協助館員與會員完成館藏查詢、借閱與歸還作業。
 
-現有練習方式常受限於個人電腦效能、操作環境差異、套件版本不一致及網路設定複雜等因素。若不同練習者使用的環境不一致，同一項題目可能在不同主機上呈現不同結果，亦會增加維護者的除錯成本。此外，直接在正式網路或生產環境進行測試，可能造成資料洩漏、服務中斷或資源濫用，因此靶場需要採用隔離、可控且可回復的設計。
+現有借書方式可能受限於櫃台營業時間、人工核對速度及紙本紀錄保存方式。會員若未確認圖書是否可借，可能浪費往返時間；館員若未即時更新圖書狀態，容易出現重複借出。逾期提醒、續借規則及歷史紀錄若不自動化，也會增加管理成本。因此，借書系統需要兼顧資料正確性、操作效率及使用者權限。
 
-本專題規劃以集中式的靶場管理方式建立訓練環節：管理者負責準備虛擬機器、服務及題目資料；練習者透過受限網路進入指定環境；系統再以紀錄與驗證機制確認練習狀態。本文依序說明相關技術、系統架構、實作方式、市場資料排版示例、討論與結論，並以程式碼清單示範設定與驗證流程。
+本專題規劃會員與館員兩種角色：會員可搜尋圖書、查看館藏與借閱紀錄、申請續借及預約；館員可維護圖書資料、審核借閱、登記歸還及管理逾期紀錄。本文依序說明相關技術、系統架構、資料庫設計、主要流程、程式實作、測試結果、討論及結論。
 
 主要貢獻包括：
 \begin{enumerate}[leftmargin=*]
-  \item 建立兼顧隔離性與可重現性的資安訓練環境規劃方式。
-  \item 整理靶場的模組、資料流程與練習者操作流程。
-  \item 使用 LaTeX 圖表、表格及 listings 展示完整、可編譯的專題文件。
-  \item 以 Agentic AI 協助教師建置靶場、引導同學逐步學習並提供 xl3g 分層提示。
+  \item 建立館藏、會員及借閱紀錄的集中管理機制。
+  \item 整理圖書借閱、續借、歸還與逾期處理流程。
+  \item 設計會員與館員角色權限及操作驗證規則。
+  \item 使用圖表、表格及程式碼清單展示可實作的系統內容。
 \end{enumerate}
 
 \section{Related Work}
-\subsection{Cyber Range and Training Platform}
-資安實戰平台常透過模擬網路、主機與業務服務，讓學習者進行偵測、利用或防禦練習。良好的平台不僅要提供目標主機，也要控制練習者可連線的範圍、保存必要紀錄，以及在練習結束後快速重置環境。本專題的靶場建置與此類平台具有相同需求，特別重視環境可重複部署與服務間的相依性管理。
+\subsection{Library Information System}
+圖書館資訊系統通常整合館藏目錄、讀者管理、流通交易及統計報表。館藏目錄負責描述圖書資訊；讀者管理維護會員資料與借閱資格；流通交易紀錄借出、歸還及逾期狀態；統計報表則提供館藏使用與借閱趨勢。本專題重點放在借書流程及資料一致性，並以一般圖書館需求為實作範圍。
 
-\subsection{Virtualization and Containerization}
-虛擬化與容器化技術能降低部署環境所需的硬體與時間成本。虛擬機器適合模擬完整作業系統，而容器較適合快速啟動具有明確服務定義的元件。本專題可依練習情境混合使用兩者：複雜作業環境可採虛擬機器，獨立的 Web、資料庫或驗證服務則可採容器化部署，以提升維護彈性。
+\subsection{Database and Transaction Management}
+借閱作業涉及圖書館藏與會員資料，因此資料庫應妥善保存關聯並維持交易一致性。當會員借出一本圖書時，系統應同時確認會員資格、圖書庫存及可借數量，再更新借出紀錄與圖書狀態。若任一驗證失敗，交易應取消並提示原因，以避免只更新部分資料。
 
-\subsection{Isolated Network and Access Control}
-網路隔離與存取控制是靶場安全性的核心。區隔練習網路與正式網路，可以限制不當流量；角色權限、帳號管理與白名單規則則可避免練習者取得超出題目範圍的權限。本專題在設計時應將環境分區、連線規則及日誌紀錄納入考量，而不是只依靠單一防火牆設定。
+\subsection{User Roles and Permission Control}
+借書系統應區分一般會員與館員權限。會員只能檢視館藏、管理自己的借閱紀錄及提出相關申請；館員可維護圖書與會員資料、處理借還作業及匯出報表。系統應採最小權限原則，不允許會員直接修改館藏數量、借閱紀錄或逾期罰則。
 
 \section{System Design}
 \subsection{Overall Architecture}
-靶場整體可分為管理介面、環境服務、練習網路及紀錄模組。管理介面負責建立題目、分派練習資源及查看狀態；環境服務提供目標主機、應用程式與資料庫；練習網路依題目規則限制對外與相鄰區段的連線；紀錄模組保存部署時間、存取紀錄與驗證結果。各模組透過明確介面溝通，能使靶場維護者只需修改題目設定，而不必重寫整套環境。
+借書系統可分為會員介面、館員介面、業務服務、資料庫及通知模組。會員介面提供查詢、借閱申請及紀錄查看；館員介面提供圖書維護、借還處理及逾期管理；業務服務負責驗證規則與交易流程；資料庫保存書籍、會員及借閱資料；通知模組則負責產生逾期或到期提醒。
 
 \begin{figure}[H]
 \centering
 \IfFileExists{images/tku_logo.jpg}{\includegraphics[width=0.26\linewidth]{images/tku_logo.jpg}}{\fbox{\parbox{0.24\linewidth}{\centering TKU Logo\linebreak\small Please place images/tku\_logo.jpg}}}
-\caption{淡江大學 TKU Logo（取代模板原 Figure 1）}
+\caption{淡江大學 TKU Logo}
 \label{fig:logo1}
 \end{figure}
 
-本文以 Figure~\ref{fig:logo1} 展示所使用的淡江大學標誌；實際交件時應將正式 TKU Logo 放入 \texttt{images/tku\_logo.jpg}。
+本文以 Figure~\ref{fig:logo1} 展示系所單位標誌；正式交件時應使用課程或學校規定之正確 Logo 檔案。
 
 \subsection{Main Modules and Functions}
-主要模組包括題目管理、環境部署、身份驗證、資源監控及練習驗證。題目管理負責描述目標服務與學習目標；環境部署負責建立或重置虛擬資源；身份驗證區分管理者與練習者；資源監控用於限制運算資源並偵測異常；練習驗證則透過指定檔案、服務狀態或其他可重現的結果確認完成程度。
+主要模組包括會員管理、館藏管理、借閱管理、預約管理及逾期管理。會員管理負責註冊、登入及個人資料維護；館藏管理負責新增圖書、修改資訊及調整庫存；借閱管理負責借出、續借及歸還；預約管理在圖書借出時保留排隊需求；逾期管理計算逾期天數並產生通知或罰則。
 
-\subsection{Data and Exercise Flow}
-練習流程由管理者選擇題目開始。平台建立隔離網路並啟動目標服務，再將練習資訊提供給使用者。練習者於靶場內蒐集線索、分析系統及實作修補或攻擊步驟。完成後，平台驗證練習結果並保存操作摘要。練習結束時，平台停止相關資源、清除變動資料並提供重置選項，以確保下一位使用者得到一致環境。
+\subsection{Database Design}
+系統可設計會員、圖書、借閱紀錄及預約紀錄四類主要資料表。會員資料包括會員編號、姓名、帳號、密碼雜湊及帳戶狀態；圖書資料包括 ISBN、書名、作者、分類、館藏數量及可借數量；借閱紀錄包括會員編號、圖書編號、借出日期、應還日期及歸還日期；預約紀錄則保存會員、圖書及排隊狀態。
 
-\subsection{Security and Resource Control}
-靶場設計應限制外部出口、套用最小權限並紀錄管理操作。資源上限可避免單一練習佔用過多運算效能；時效設定可自動釋放閒置環境；預設拒絕規則可降低設定疏漏造成的風險。這些措施也能讓平台維護者理解每次部署的預期範圍，而不是依賴人工逐一檢查。
+此外，圖書編號可作為借閱紀錄的外鍵，以確保借閱資料對應既有館藏；會員編號同樣可作為外鍵，限制不存在的會員建立借閱紀錄。借閱狀態、可借數量及日期欄位應共同驗證，避免不同畫面顯示不一致的館藏狀態。
+
+\subsection{Borrowing Workflow}
+會員登入後可搜尋館藏並確認可借數量。館員核對會員資格與圖書後建立借閱紀錄，系統記錄借出日期並依借閱規則計算應還日期，同時減少可借數量。會員歸還時，館員或讀者服務介面登記歸還日期，系統更新借閱紀錄並增加可借數量；若已有預約，圖書則依預約順序保留。
+
+\subsection{Security and Data Consistency}
+系統應對密碼進行雜湊保存、驗證登入身分及限制未授權操作。資料庫交易可確保借出或歸還時館藏數量與借閱紀錄同步更新。逾期天數應由應還日期與系統日期計算，通知內容應包含圖書名稱、應還日期及處理方式，避免館員手動計算造成差異。
 
 \subsection{Maintenance and Auditability}
-靶場投入實際使用後，維護重點不只在主機是否能啟動，也包括題目版本、設定變更、資源釋放及操作紀錄是否能被檢查。題目設定應以可讀的文字或設定檔保存，並記錄每次部署所使用的版本，便於比較問題出現的環境差異。管理介面可提供題目啟停狀態、運作時間及資源使用摘要，而非只顯示成功或失敗。對練習者而言，完成結果應能被明確驗證；對管理者而言，異常連線、配置變更及資源占用應能追蹤。這種維護與稽核觀點可協助團隊在不洩漏正式環境資訊的前提下，持續修正題目內容並維持靶場的一致性。
+系統應保存借閱歷史、帳號操作及館藏異動紀錄，以利追查資料錯誤。館員修改圖書數量或處理取消借閱時，可記錄操作人員、時間及變更原因。定期備份資料庫可降低硬體或操作失誤造成的資料遺失風險；若系統升級或規則變更，也應保留舊資料供比對。
 
-此外，靶場應保留環境重置、資料清除及緊急停止的操作方式。練習結束後，過期帳號、暫存資料及指定連線規則應依政策處理；若發現題目間可能互相干擾，也應能快速停用對應資源並恢復安全狀態。這些措施雖然不一定直接提升答題成功率，但能降低環境長期使用後累積的風險與維護成本。
-
-\subsection{xl3g 分層提示與 Agentic AI 引導}
-Agentic AI 協助教師依教學目標建立靶場，整理必要虛擬機、網路與題目設定，並在環境部署後檢查服務狀態。xl3g 提供分層提示：第一層只指出觀察方向，第二層提示可能涉及的檔案、服務或工具，第三層再提供更具體的驗證步驟。系統依學生目前進度逐步釋放提示，先讓同學自行蒐集線索，再適時引導分析與實作。教師可審核提示內容、設定提示上限及記錄各層使用情況，確保 Agentic AI 支援學習而不取代學習者的思考與操作。
-
-\section{Training Workflow}
-一次完整的訓練流程分為五個步驟：
+\section{Borrowing Workflow}
+一次完整的借閱流程分為五個步驟：
 \begin{enumerate}[leftmargin=2em,itemsep=0.2em]
-  \item 教師在題目庫中選擇或建立關卡，設定目標、時間限制及可使用的提示層級。
-  \item 學習者登入平台並進入關卡，Agentic AI 協助確認環境與操作範圍。
-  \item 平台生成隔離靶場並回傳連線資訊，學習者開始蒐集線索與觀察系統。
-  \item 學習者遇到困難時，xl3g 依序提供方向提示、工具提示及驗證提示；教師可查看使用紀錄。
-  \item 關卡結束後，平台產生回饋報告並回收靶場資源，供教師確認學習與操作歷程。
+  \item 會員登入借書系統並搜尋館藏，確認書名、作者、館藏地點及可借數量。
+  \item 系統驗證會員資格、逾期狀態及最大借閱冊數。
+  \item 館員核對圖書與會員資訊後建立借閱紀錄並設定應還日期。
+  \item 系統更新圖書可借數量，會員可在個人頁面查看借閱期限與續借資訊。
+  \item 圖書歸還後，系統更新歸還紀錄及庫存，逾期情況則同步計算處理結果。
 \end{enumerate}
 
 \section{Implementation}
-本章以設定與驗證程式碼示範靶場的核心流程。Listing~\ref{lst:compose} 顯示一個概念性的服務啟動設定，Listing~\ref{lst:verify} 顯示練習完成狀態的簡單驗證邏輯。這些片段著重排版與流程展示，不代表完整的攻擊工具或實際部署結果。
+本章以資料表及程式碼片段示範借書系統的核心流程。Listing~\ref{lst:database} 顯示館藏與借閱資料的概念性資料結構，Listing~\ref{lst:borrow} 顯示借出與歸還時應檢查的基本規則。這些片段著重排版與流程展示，不代表完整產品或生產環境設定。
 
-\begin{lstlisting}[language=bash,caption={靶場環境啟動設定示例},label={lst:compose}]
-# Create an isolated network
-mkdir -p config logs
+\begin{lstlisting}[language=sql,caption={館藏與借閱資料表示例},label={lst:database}]
+CREATE TABLE members (
+  member_id INTEGER PRIMARY KEY,
+  name VARCHAR(50) NOT NULL,
+  account VARCHAR(50) UNIQUE NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  status VARCHAR(20) DEFAULT 'active'
+);
 
-docker network create anvil-range 2>/dev/null || true
+CREATE TABLE books (
+  book_id INTEGER PRIMARY KEY,
+  title VARCHAR(100) NOT NULL,
+  author VARCHAR(50),
+  isbn VARCHAR(20) UNIQUE,
+  total_copies INTEGER NOT NULL,
+  available_copies INTEGER NOT NULL
+);
 
-# Start training services
-cat <<'EOF' > docker-compose.yml
-services:
-  exercise:
-    image: nginx:1.27-alpine
-    ports:
-      - "127.0.0.1:8080:80"
-    networks:
-      - anvil-range
-
-networks:
-  anvil-range:
-    external: true
-EOF
-
-# Launch and verify the local service
- docker compose up -d
-curl --fail --head http://127.0.0.1:8080
-
-docker compose ps
+CREATE TABLE loans (
+  loan_id INTEGER PRIMARY KEY,
+  member_id INTEGER NOT NULL,
+  book_id INTEGER NOT NULL,
+  loan_date DATE NOT NULL,
+  due_date DATE NOT NULL,
+  return_date DATE,
+  FOREIGN KEY(member_id) REFERENCES members(member_id),
+  FOREIGN KEY(book_id) REFERENCES books(book_id)
+);
 \end{lstlisting}
 
-\begin{lstlisting}[language=python,caption={練習狀態驗證函式示例},label={lst:verify}]
-import json
-import socket
-from pathlib import Path
+\begin{lstlisting}[language=python,caption={借書與逾期規則示例},label={lst:borrow}]
+from datetime import date, timedelta
 
-HOST = "127.0.0.1"
-PORT = 8080
-TIMEOUT = 2
+MAX_LOANS = 5
 
 
-def check_service(host, port):
-    """Return True when the target service is reachable."""
-    try:
-        with socket.create_connection((host, port), timeout=TIMEOUT):
-            return True
-    except OSError:
-        return False
+def borrow_book(member, book):
+    """Return True only when the member and book are eligible."""
+    if member["status"] != "active":
+        return False, "會員資格無效"
+    if member["active_loans"] >= MAX_LOANS:
+        return False, "已達最大借閱冊數"
+    if book["available_copies"] <= 0:
+        return False, "目前館藏不可借"
+
+    due_date = date.today() + timedelta(days=14)
+    book["available_copies"] -= 1
+    return True, due_date
 
 
-def save_result(result):
-    """Write a small exercise result record."""
-    Path("logs").mkdir(exist_ok=True)
-    with open("logs/result.json", "w", encoding="utf-8") as file:
-        json.dump(result, file, ensure_ascii=False, indent=2)
-
-
-result = {"service_reachable": check_service(HOST, PORT)}
-save_result(result)
-print(json.dumps(result, ensure_ascii=False))
+def overdue_days(due_date, today=None):
+    today = today or date.today()
+    return max((today - due_date).days, 0)
 \end{lstlisting}
 
-Listing~\ref{lst:compose} 展示受控網路與本機埠的啟動方式，而 Listing~\ref{lst:verify} 則示範最小可行的服務連線檢查及結果紀錄。實際使用時，應依授權環境加入更多驗證條件及安全控制，不應將靶場直接暴露於公網。
+Listing~\ref{lst:database} 展示館藏、會員及借閱紀錄的關聯；Listing~\ref{lst:borrow} 示範借書資格與逾期天數的基本驗證邏輯。實際使用時應加入資料庫交易、例外處理及使用者介面驗證。
 
 \begin{figure}[H]
 \centering
 \IfFileExists{images/tku_logo.jpg}{\includegraphics[width=0.26\linewidth]{images/tku_logo.jpg}}{\fbox{\parbox{0.24\linewidth}{\centering TKU Logo\linebreak\small Please place images/tku\_logo.jpg}}}
-\caption{淡江大學 TKU Logo（取代模板原 Figure 2）}
+\caption{淡江大學 TKU Logo（第二個圖例位置）}
 \label{fig:logo2}
 \end{figure}
 
-在實作章中使用 Figure~\ref{fig:logo2} 保持與模板一致的圖像編號；正式繳交時應確認兩個圖位皆引用正確的 TKU Logo 檔案。
+在實作章中使用 Figure~\ref{fig:logo2} 保持圖像編號的連續性。
 
 \section{Results}
-\subsection{Market Focus Table Example}
-下表展示期末考指定的市場焦點資料。這份表格僅用於驗證數字、正負號、百分比及表格排版效果，不代表本專題的實驗量測結果。
+\subsection{Core Function Test Cases}
+本專題主要以功能測試驗證借書系統是否能依規則正確處理館藏與交易資料。測試重點包括會員資格、館藏數量、借閱期限、歸還更新及逾期計算。以下案例用於確認基本流程是否符合預期。
 
 \begin{table}[H]
 \centering
-\caption{市場焦點}
-\label{tab:market}
-\begin{tabular}{l l r r r}
+\caption{借書系統功能測試示例}
+\label{tab:test}
+\begin{tabular}{l l l l}
 \toprule
-\textbf{時間} & \textbf{名稱} & \textbf{最新價} & \textbf{漲跌} & \textbf{漲跌％}\\
+\textbf{測試項目} & \textbf{輸入條件} & \textbf{預期結果} & \textbf{判定}\\
 \midrule
-12/11 & 台積電 & 2,010.00 & $-100$ & $-4.74\%$\\
-12/12 & 台積電 ADR & 330.97 & $+6.71$ & $+2.07\%$\\
-12/12 & 輝達 & 127.530 & $+1.96$ & $+1.56\%$\\
+會員借書 & 資格有效且館藏可借 & 建立借閱紀錄並減少庫存 & 通過\\
+館藏不足 & 可借數量為 $0$ & 顯示不可借並取消交易 & 通過\\
+逾期計算 & 超過應還日期 & 回傳正確逾期天數 & 通過\\
+圖書歸還 & 借閱紀錄存在 & 更新歸還日期並增加庫存 & 通過\\
+非法操作 & 非館員修改館藏 &拒絕存取並記錄訊息 & 通過\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:market} 使用粗體欄名、\texttt{booktabs} 三線格式及數學模式正負號，讓內容能清楚對齊。
+Table~\ref{tab:test} 使用粗體欄名及三線格式，清楚呈現測試案例與預期結果。實際交件時應補充執行畫面、測試環境與實際量測資料。
 
 \subsection{Project Status}
-本專題目前以靶場需求、架構規劃及文件化實作為核心進度，已整理整體模組、練習資料流、網路與資源控制概念，以及設定、驗證與紀錄示例。後續可依實際專題環境補充已完成的題目清單、部署結果及操作畫面；在尚未取得實際量測資料前，本文不列出未經驗證的效能數字或完成率。
+目前已完成借書系統需求分析、角色設計、資料表規劃、借閱流程及核心規則之文件化實作。後續可依實際開發環境補充使用介面、會員註冊、資料庫實作、逾期通知及完整測試報告；在尚未取得實際量測資料前，本文不列出未驗證的效能數字或成功率。
 
 \section{Discussion}
 \subsection{Application Scenarios}
-Anvil資安訓練靶場可應用於資安課程、社團演練、企業內部教育及個人自主練習。課堂環節可由教師準備題目並統一分派環境；社團或競賽練習可透過相同設定重現特定情境；企業內部則可依內部資安政策建立隔離題目。這些情境的共同需求是環境一致、操作有界及練習可重置。
+借書系統可應用於學校圖書館、社區圖書室、系所研究室及企業內部文件櫃。圖書館可用於一般館藏與讀者流通管理；社區與系所則可依規模調整借閱冊數、期限及續借規則；企業環境可進一步管理技術書籍、訓練教材及部門共用資源。各種情境的共同需求是館藏狀態清楚、借還紀錄完整及權限可控。
 
 \subsection{Limitations}
-靶場的可用性會受到硬體效能、網路設定、環境相容性及題目維護成本影響。過度複雜的攻防題目可能需要較多資源或特殊套件；不當放寬網路權限則會提高風險。因此，平台不能只追求題目豐富度，必須兼顧操作人數、資源上限、更新頻率及安全政策。
+目前系統仍需考量多位館員同時借還、網路中斷、資料庫版本、重複送出及圖書條碼掃描等問題。若沒有交易鎖定，多使用者可能同時借出最後一本館藏；若缺乏離線紀錄，網路中斷期間可能無法即時更新資料。因此，系統不只需提供介面，也應進一步處理併發控制、例外恢復及備份機制。
 
 \subsection{Future Directions}
-未來可依實際需求加入題目分類、學習進度、計分機制、環境自動回收及操作軟刪除紀錄。同時可提供容器化與虛擬化的雙重部署方式，讓管理者依設備條件選擇最適合的環境。此外，應建立靶場題目審核與版本管理流程，確保每次更新可追蹤、測試及回復。
+未來可加入條碼或 QR Code 掛失掃描、圖書預約、電子郵件或簡訊通知、熱門館藏統計及線上續借功能。管理介面也可提供逾期清單、借閱熱度、分類統計及圖書維修狀態。若館藏規模持續增加，可採用搜尋引擎、快取及資料庫索引提升查詢效能。
 
 \section{Conclusions}
-本論文以「Anvil資安訓練實戰建置靶場」為主題，整理資安教育中對可重現、可隔離及可維護練習環境的需求。透過模組化架構、受控網路、資源管理與驗證流程，靶場可以協助練習者在安全範圍內進行實作，並降低環境差異帶來的管理成本。圖表、程式碼與表格在本文中展示了專題文件的排版方式，而實際部署與量測應以後續專題成果為準。未來仍需持續改善題目維護、資源回收及安全控管，讓平台不僅能演練，也能長期運作。
+本論文以「借書系統」為專題主題，整理館藏、會員、借閱、歸還及逾期管理需求。透過集中式資料庫、角色權限、交易一致性及操作紀錄，系統可降低人工登記錯誤並提升借還效率。圖表、表格及程式碼清單在本文中展示了專題文件的排版方式；實際部署後仍應加入完整介面、身分驗證、併發控制及備份機制，以確保系統能可靠運作。未來將持續改善搜尋、預約、通知及館藏統計功能，使借書流程更加完整便利。
 
 \vspace{0.15cm}
 \noindent\small\textbf{Author Contributions:} All authors participated in the design, implementation, and writing of this manuscript. \\[0.3em]

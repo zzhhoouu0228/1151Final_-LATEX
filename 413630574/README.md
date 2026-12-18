@@ -1,4 +1,4 @@
-本專案是「Anvil資安訓練實戰建置靶場」的 LaTeX 期末論文，使用 MiKTeX 的 XeLaTeX 編譯，版面依照課程提供的 MDPI 範本。
+本專案是「借書系統」的 LaTeX 期末論文，使用 MiKTeX 的 XeLaTeX 編譯，版面依照課程提供的 MDPI 範本。
 
 ## 編譯
 
