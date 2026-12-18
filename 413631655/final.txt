@@ -1,14 +1,14 @@
-                                                                                                                                MDPI
+MDPI
                   Article
 Received:
 First Decision:
 Accepted:         Anvil 資安訓練實戰建置靶場
 Published:
-                  陳佳妤1 and 顧力凡2
+                  簡宏洲1 and 曾彥綸2
 Copyright: © 2026 by the
-authors.                    1 淡江大學資訊管理學系; 413630574@o365.tku.edu.tw
+authors.                    1 淡江大學資訊管理學系; 413631655@o365.tku.edu.tw
 Submitted to Journal Not
-                               2 淡江大學資訊管理學系; 413630780@365.tku.edu.tw
+                               2 淡江大學資訊管理學系; 413630152@o365.tku.edu.tw
 Specified for possible open
 access publication under
 the terms and conditions Abstract
@@ -317,4 +317,3 @@ Conflicts of Interest: The authors declare no conflicts of interest.
 
 
 Version December 16, 2026 submitted to Journal Not Specified           https://doi.org/10.3390/0000000000
-
