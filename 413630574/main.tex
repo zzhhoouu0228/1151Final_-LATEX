@@ -277,27 +277,25 @@ Listing~\ref{lst:database} 展示館藏、會員及借閱紀錄的關聯；Listi
 在實作章中使用 Figure~\ref{fig:logo2} 保持圖像編號的連續性。
 
 \section{Results}
-\subsection{Core Function Test Cases}
-本專題主要以功能測試驗證借書系統是否能依規則正確處理館藏與交易資料。測試重點包括會員資格、館藏數量、借閱期限、歸還更新及逾期計算。以下案例用於確認基本流程是否符合預期。
+\subsection{Market Focus Table}
+下表依考題指定資料呈現市場焦點：
 
 \begin{table}[H]
 \centering
-\caption{借書系統功能測試示例}
-\label{tab:test}
-\begin{tabular}{l l l l}
+\caption{市場焦點}
+\label{tab:market}
+\begin{tabular}{l l r r r}
 \toprule
-\textbf{測試項目} & \textbf{輸入條件} & \textbf{預期結果} & \textbf{判定}\\
+\textbf{時間} & \textbf{名稱} & \textbf{最新價} & \textbf{漲跌} & \textbf{漲跌％}\\
 \midrule
-會員借書 & 資格有效且館藏可借 & 建立借閱紀錄並減少庫存 & 通過\\
-館藏不足 & 可借數量為 $0$ & 顯示不可借並取消交易 & 通過\\
-逾期計算 & 超過應還日期 & 回傳正確逾期天數 & 通過\\
-圖書歸還 & 借閱紀錄存在 & 更新歸還日期並增加庫存 & 通過\\
-非法操作 & 非館員修改館藏 &拒絕存取並記錄訊息 & 通過\\
+12/11 & 台積電 & 2,010.00 & $-100$ & $-4.74\%$\\
+12/12 & 台積電 ADR & 330.97 & $+6.71$ & $+2.07\%$\\
+12/12 & 輝達 & 127.530 & $+1.96$ & $+1.56\%$\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:test} 使用粗體欄名及三線格式，清楚呈現測試案例與預期結果。實際交件時應補充執行畫面、測試環境與實際量測資料。
+Table~\ref{tab:market} 使用粗體欄名、\texttt{booktabs} 三線格式及數學模式正負號，讓考題指定數字清楚對齊。
 
 \subsection{Project Status}
 目前已完成借書系統需求分析、角色設計、資料表規劃、借閱流程及核心規則之文件化實作。後續可依實際開發環境補充使用介面、會員註冊、資料庫實作、逾期通知及完整測試報告；在尚未取得實際量測資料前，本文不列出未驗證的效能數字或成功率。
