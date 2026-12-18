@@ -1,0 +1,304 @@
+                                                                                                                                MDPI
+                  Article
+Received:
+First Decision:
+Accepted:         Anvil 資安訓練實戰建置靶場
+Published:
+                  陳佳妤1 and 顧力凡2
+Copyright: © 2026 by the
+authors.                    1 淡江大學資訊管理學系; 413630574@o365.tku.edu.tw
+Submitted to Journal Not
+                               2 淡江大學資訊管理學系; 413630780@365.tku.edu.tw
+Specified for possible open
+access publication under
+the terms and conditions Abstract
+of the Creative Commons        本研究以「Anvil 資安訓練實戰建置靶場」為主題，探討在安全隔離環境中提供可重現資安練習場景的方法。資安
+Attribution (CC BY) li- 訓練需要兼顧實作自由度、環境一致性及練習者與外部網路的隔離性；若只提供個別主機或零散操作手冊，使用者容
+cense.
+                  易受到環境差異影響，也難以重複驗證攻防流程。本論文整理靶場建置的需求、架構規劃、環節設計與使用流程，並
+                  說明如何透過服務化部署、題目驗證、紀錄保存及資源控管，使練習能在受控範圍內進行。本文亦透過圖表、程式碼
+                  片段與市場資料表格示例，展示文件設計、系統實作及成果呈現方式。整體內容強調環境可重現、操作可追溯、資源
+                  可回收，以及訓練過程可持續維護，為資安實作課程或自主練習提供一種可理解且便於調整的建置方向。
+                  Keywords: 資安靶場；實戰演練；環境隔離；訓練平台；系統建置
+
+
+
+                  目錄
+                  1 Introduction                                                                                                       1
+
+                  2 Related Work                                                                                                       2
+                    2.1 Cyber Range and Training Platform . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .          2
+                    2.2 Virtualization and Containerization . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      2
+                    2.3 Isolated Network and Access Control . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .        2
+
+                  3 System Design                                                                                                      2
+                    3.1 Overall Architecture . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     2
+                    3.2 Main Modules and Functions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .         2
+                    3.3 Data and Exercise Flow . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       2
+                    3.4 Security and Resource Control . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      2
+                    3.5 Maintenance and Auditability . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       2
+
+                  4 Implementation                                                                                                     3
+
+                  5 Results                                                                                                            4
+                    5.1 Market Focus Table Example . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .         4
+                    5.2 Project Status . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   4
+
+                  6 Discussion                                                                                                         4
+                    6.1 Application Scenarios . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    4
+                    6.2 Limitations . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    4
+                    6.3 Future Directions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    4
+
+                  7 Conclusions                                                                                                        4
+
+
+                  1 Introduction
+                  資訊安全能力不只包含概念理解，也需要學習者實際操作、觀察異常並驗證修補措施。單純閱讀教材或觀看示範影片，
+                  仍可能使實作者缺乏將攻擊流程、防禦機制與系統設定串聯的經驗。因此，建立一個能模擬真實情境、卻與正式環境
+                  隔離的資安靶場，是資訊安全教育與實戰訓練的重要需求。本專題以「Anvil 資安訓練實戰建置靶場」為核心，透過明
+                  確的環境配置、練習資源及操作流程，提供可重複使用的訓練場域。
+                    現有練習方式常受限於個人電腦效能、操作環境差異、套件版本不一致及網路設定複雜等因素。若不同練習者使用
+                  的環境不一致，同一項題目可能在不同主機上呈現不同結果，亦會增加維護者的除錯成本。此外，直接在正式網路或
+                  生產環境進行測試，可能造成資料洩漏、服務中斷或資源濫用，因此靶場需要採用隔離、可控且可回復的設計。
+                    本專題規劃以集中式的靶場管理方式建立訓練環節：管理者負責準備虛擬機器、服務及題目資料；練習者透過受限
+                  網路進入指定環境；系統再以紀錄與驗證機制確認練習狀態。本文依序說明相關技術、系統架構、實作方式、市場資
+                  料排版示例、討論與結論，並以程式碼清單示範設定與驗證流程。
+                    主要貢獻包括：
+                  1. 建立兼顧隔離性與可重現性的資安訓練環境規劃方式。
+                  2. 整理靶場的模組、資料流程與練習者操作流程。
+                  3. 使用 LaTeX 圖表、表格及 listings 展示完整、可編譯的專題文件。
+
+
+
+
+                  Version December 2026 submitted to Journal Not Specified                           https://doi.org/10.3390/0000000000
+                                                                                           MDPI
+
+
+
+2 Related Work
+2.1 Cyber Range and Training Platform
+資安實戰平台常透過模擬網路、主機與業務服務，讓學習者進行偵測、利用或防禦練習。良好的平台不僅要提供目標
+主機，也要控制練習者可連線的範圍、保存必要紀錄，以及在練習結束後快速重置環境。本專題的靶場建置與此類平
+台具有相同需求，特別重視環境可重複部署與服務間的相依性管理。
+
+
+2.2 Virtualization and Containerization
+虛擬化與容器化技術能降低部署環境所需的硬體與時間成本。虛擬機器適合模擬完整作業系統，而容器較適合快速啟
+動具有明確服務定義的元件。本專題可依練習情境混合使用兩者：複雜作業環境可採虛擬機器，獨立的 Web、資料庫
+或驗證服務則可採容器化部署，以提升維護彈性。
+
+
+2.3 Isolated Network and Access Control
+網路隔離與存取控制是靶場安全性的核心。區隔練習網路與正式網路，可以限制不當流量；角色權限、帳號管理與白
+名單規則則可避免練習者取得超出題目範圍的權限。本專題在設計時應將環境分區、連線規則及日誌紀錄納入考量，
+而不是只依靠單一防火牆設定。
+
+
+3 System Design
+3.1 Overall Architecture
+靶場整體可分為管理介面、環境服務、練習網路及紀錄模組。管理介面負責建立題目、分派練習資源及查看狀態；環
+境服務提供目標主機、應用程式與資料庫；練習網路依題目規則限制對外與相鄰區段的連線；紀錄模組保存部署時間、
+存取紀錄與驗證結果。各模組透過明確介面溝通，能使靶場維護者只需修改題目設定，而不必重寫整套環境。
+
+                                                 TKU Logo
+                                                Please place
+                                            images/tku_logo.jpg
+
+Figure 1. 淡江大學 TKU Logo（取代模板原 Figure 1）
+
+    本文以 Figure 1 展示所使用的淡江大學標誌；實際交件時應將正式 TKU Logo 放入 images/tku_logo.jpg。
+
+
+3.2 Main Modules and Functions
+主要模組包括題目管理、環境部署、身份驗證、資源監控及練習驗證。題目管理負責描述目標服務與學習目標；環境
+部署負責建立或重置虛擬資源；身份驗證區分管理者與練習者；資源監控用於限制運算資源並偵測異常；練習驗證則
+透過指定檔案、服務狀態或其他可重現的結果確認完成程度。
+
+
+3.3 Data and Exercise Flow
+練習流程由管理者選擇題目開始。平台建立隔離網路並啟動目標服務，再將練習資訊提供給使用者。練習者於靶場內
+蒐集線索、分析系統及實作修補或攻擊步驟。完成後，平台驗證練習結果並保存操作摘要。練習結束時，平台停止相
+關資源、清除變動資料並提供重置選項，以確保下一位使用者得到一致環境。
+
+
+3.4 Security and Resource Control
+靶場設計應限制外部出口、套用最小權限並紀錄管理操作。資源上限可避免單一練習佔用過多運算效能；時效設定可
+自動釋放閒置環境；預設拒絕規則可降低設定疏漏造成的風險。這些措施也能讓平台維護者理解每次部署的預期範圍，
+而不是依賴人工逐一檢查。
+
+
+3.5 Maintenance and Auditability
+靶場投入實際使用後，維護重點不只在主機是否能啟動，也包括題目版本、設定變更、資源釋放及操作紀錄是否能被
+檢查。題目設定應以可讀的文字或設定檔保存，並記錄每次部署所使用的版本，便於比較問題出現的環境差異。管理
+介面可提供題目啟停狀態、運作時間及資源使用摘要，而非只顯示成功或失敗。對練習者而言，完成結果應能被明確
+驗證；對管理者而言，異常連線、配置變更及資源占用應能追蹤。這種維護與稽核觀點可協助團隊在不洩漏正式環境
+資訊的前提下，持續修正題目內容並維持靶場的一致性。
+
+
+
+
+Version December 2026 submitted to Journal Not Specified          https://doi.org/10.3390/0000000000
+                                                                                             MDPI
+
+
+       此外，靶場應保留環境重置、資料清除及緊急停止的操作方式。練習結束後，過期帳號、暫存資料及指定連線規則
+     應依政策處理；若發現題目間可能互相干擾，也應能快速停用對應資源並恢復安全狀態。這些措施雖然不一定直接提
+     升答題成功率，但能降低環境長期使用後累積的風險與維護成本。
+
+
+     4 Implementation
+     本章以設定與驗證程式碼示範靶場的核心流程。Listing 1 顯示一個概念性的服務啟動設定，Listing 2 顯示練習完成狀
+     態的簡單驗證邏輯。這些片段著重排版與流程展示，不代表完整的攻擊工具或實際部署結果。
+
+     Listing 1. 靶場環境啟動設定示例
+1    # Create an isolated network
+2    mkdir -p config logs
+3
+
+4    docker network create anvil -range 2>/dev/null || true
+5
+
+6    # Start training services
+7    cat <<'EOF' > docker -compose.yml
+8    services:
+9      exercise:
+10       image: nginx :1.27 - alpine
+11       ports:
+12         - "127.0.0.1:8080:80 "
+13       networks:
+14         - anvil -range
+15
+
+16   networks:
+17     anvil -range:
+18       external: true
+19   EOF
+20
+
+21   # Launch and verify the local service
+22    docker compose up -d
+23   curl --fail --head http ://127.0.0.1:8080
+24
+
+25   docker compose ps
+
+
+     Listing 2. 練習狀態驗證函式示例
+1    import json
+2    import socket
+3    from pathlib import Path
+4
+
+5    HOST = "127.0.0.1"
+6    PORT = 8080
+7    TIMEOUT = 2
+8
+
+9
+
+10   def check_service(host , port):
+11       """Return True when the target service is reachable."""
+12       try:
+13            with socket. create_connection ((host , port), timeout=TIMEOUT):
+14                return True
+15       except OSError:
+16            return False
+17
+
+18
+
+19   def save_result(result):
+20       """Write a small exercise result record."""
+21       Path("logs").mkdir(exist_ok=True)
+22       with open("logs/result.json", "w", encoding="utf -8") as file:
+23           json.dump(result , file , ensure_ascii=False , indent =2)
+24
+
+25
+
+26   result = {"service_reachable ": check_service(HOST , PORT)}
+27   save_result(result)
+28   print(json.dumps(result , ensure_ascii=False))
+
+
+
+     Version December 2026 submitted to Journal Not Specified       https://doi.org/10.3390/0000000000
+                                                                                                  MDPI
+
+
+  Listing 1 展示受控網路與本機埠的啟動方式，而 Listing 2 則示範最小可行的服務連線檢查及結果紀錄。實際使
+用時，應依授權環境加入更多驗證條件及安全控制，不應將靶場直接暴露於公網。
+
+                                                 TKU Logo
+                                                Please place
+                                            images/tku_logo.jpg
+
+Figure 2. 淡江大學 TKU Logo（取代模板原 Figure 2）
+
+  在實作章中使用 Figure 2 保持與模板一致的圖像編號；正式繳交時應確認兩個圖位皆引用正確的 TKU Logo 檔
+案。
+
+
+5 Results
+5.1 Market Focus Table Example
+下表展示期末考指定的市場焦點資料。這份表格僅用於驗證數字、正負號、百分比及表格排版效果，不代表本專題的
+實驗量測結果。
+
+Table 1. 市場焦點
+
+
+                         時間        名稱                  最新價        漲跌     漲跌％
+                         12/11     台積電                2,010.00   −100    −4.74%
+                         12/12     台積電 ADR              330.97   +6.71   +2.07%
+                         12/12     輝達                  127.530   +1.96   +1.56%
+
+    Table 1 使用粗體欄名、booktabs 三線格式及數學模式正負號，讓內容能清楚對齊。
+
+
+5.2 Project Status
+本專題目前以靶場需求、架構規劃及文件化實作為核心進度，已整理整體模組、練習資料流、網路與資源控制概念，
+以及設定、驗證與紀錄示例。後續可依實際專題環境補充已完成的題目清單、部署結果及操作畫面；在尚未取得實際
+量測資料前，本文不列出未經驗證的效能數字或完成率。
+
+
+6 Discussion
+6.1 Application Scenarios
+Anvil 資安訓練靶場可應用於資安課程、社團演練、企業內部教育及個人自主練習。課堂環節可由教師準備題目並統一
+分派環境；社團或競賽練習可透過相同設定重現特定情境；企業內部則可依內部資安政策建立隔離題目。這些情境的
+共同需求是環境一致、操作有界及練習可重置。
+
+
+6.2 Limitations
+靶場的可用性會受到硬體效能、網路設定、環境相容性及題目維護成本影響。過度複雜的攻防題目可能需要較多資源
+或特殊套件；不當放寬網路權限則會提高風險。因此，平台不能只追求題目豐富度，必須兼顧操作人數、資源上限、
+更新頻率及安全政策。
+
+
+6.3 Future Directions
+未來可依實際需求加入題目分類、學習進度、計分機制、環境自動回收及操作軟刪除紀錄。同時可提供容器化與虛擬
+化的雙重部署方式，讓管理者依設備條件選擇最適合的環境。此外，應建立靶場題目審核與版本管理流程，確保每次
+更新可追蹤、測試及回復。
+
+
+7 Conclusions
+本論文以「Anvil 資安訓練實戰建置靶場」為主題，整理資安教育中對可重現、可隔離及可維護練習環境的需求。透過
+模組化架構、受控網路、資源管理與驗證流程，靶場可以協助練習者在安全範圍內進行實作，並降低環境差異帶來的
+管理成本。圖表、程式碼與表格在本文中展示了專題文件的排版方式，而實際部署與量測應以後續專題成果為準。未
+來仍需持續改善題目維護、資源回收及安全控管，讓平台不僅能演練，也能長期運作。
+
+
+
+Version December 2026 submitted to Journal Not Specified                 https://doi.org/10.3390/0000000000
+                                                                                                MDPI
+
+
+Author Contributions: All authors participated in the design, implementation, and writing of this
+manuscript.
+Conflicts of Interest: The authors declare no conflicts of interest.
+
+
+
+
+Version December 2026 submitted to Journal Not Specified               https://doi.org/10.3390/0000000000
+
